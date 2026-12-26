@@ -853,10 +853,12 @@ function movedFormula(parts: (string | FormulaRef)[], down: number, right: numbe
   return out;
 }
 
+/** An on/off attribute of an Office file that is on. */
+const isOn = (v: string | undefined) => v === '1' || v === 'true';
+
 function sheetHtml(t: XmlNode, shared: string[], styles: XfStyle[], date1904: boolean, room: { left: number }): string {
   const rows = new Map<number, Map<number, Cell>>();
   const hidden: Hidden = { rows: new Set(), cols: new Set() };
-  const isOn = (v: string | undefined) => v === '1' || v === 'true';
   let nRows = 0;
   let nCols = 0;
   const data = find(t, 'sheetData');
@@ -1286,6 +1288,8 @@ function slideHtml(zip: Zip, part: string, load: (p: string) => { tree: XmlNode;
   const walk = (tree: XmlNode | undefined, partRels: Rels, map: (b: Box) => Box, isSlide: boolean): string => {
     let h = '';
     for (const n of tree?.children ?? []) {
+      // Hidden in PowerPoint's Selection pane: it does not show on the slide, and a hidden group hides all in it.
+      if (n.children.some((c) => isOn(child(c, 'cNvPr')?.attrs.hidden))) continue;
       if (n.name === 'sp') {
         const ph = find(child(n, 'nvSpPr'), 'ph');
         // A layout's or master's placeholders are empty frames on the slide itself; only their other shapes show.

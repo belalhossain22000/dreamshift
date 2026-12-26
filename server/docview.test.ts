@@ -794,6 +794,19 @@ test('pptx: text boxes keep their rotation', () => {
   assert.match(styles[1]!, /;transform:rotate\(-90deg\)/);
 });
 
+test('pptx: what the author hid in the Selection pane does not show', () => {
+  const label = (text: string, hidden = '') => `<p:sp><p:nvSpPr><p:cNvPr id="4" name="${text}"${hidden}/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></a:xfrm></p:spPr><p:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const group = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="5" name="Group" hidden="1"/></p:nvGrpSpPr>${label('In a hidden group')}</p:grpSp>`;
+  const html = pptxPage('d.pptx', zip({
+    'ppt/presentation.xml': `<p:presentation xmlns:p="p" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>`,
+    'ppt/_rels/presentation.xml.rels': `<Relationships><Relationship Id="rId2" Type="${R}/slide" Target="slides/slide1.xml"/></Relationships>`,
+    'ppt/slides/slide1.xml': `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>${label('Shown')}${label('Also shown', ' hidden="0"')}${label('Old price', ' hidden="1"')}${group}</p:spTree></p:cSld></p:sld>`,
+  }), '');
+  assert.match(html, />Shown</);
+  assert.match(html, />Also shown</);
+  assert.doesNotMatch(html, /Old price|In a hidden group/);
+});
+
 test('pptx: a picture keeps its crop when rotated', () => {
   const clipped = '<a:srcRect l="25000" r="25000" b="50000"/>';
   const pictures = [
